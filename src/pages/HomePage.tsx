@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, MapPin } from 'lucide-react';
+import { ArrowRight, Globe, MapPin, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { fetchWebsitesList } from '../lib/directoryClient';
 import type { Website } from '../types/directory';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { OfficialLogo } from '../components/OfficialLogo';
@@ -14,25 +15,38 @@ export function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        setLoading(true);
-        const res = await fetch('/api/websites?limit=100&sort=popular');
-        if (!res.ok) throw new Error('Failed to load directory');
-        const data = await res.json();
-        if (active) setWebsites(data.items ?? []);
-      } catch {
-        if (active) setError('Unable to load websites at the moment.');
-      } finally {
-        if (active) setLoading(false);
+  const loadDirectory = useCallback(async (signal?: AbortSignal) => {
+    try {
+      setLoading(true);
+      setError('');
+      const data = await fetchWebsitesList({ limit: 100, sort: 'popular' }, signal);
+      if (!signal?.aborted) {
+        setWebsites(data.items ?? []);
       }
-    })();
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
+      console.error('Homepage website directory fetch failed:', err);
+      if (!signal?.aborted) {
+        setError(
+          lang === 'bn'
+            ? 'এই মুহূর্তে ওয়েবসাইট তালিকা লোড করা যাচ্ছে না।'
+            : 'Unable to load websites at the moment.'
+        );
+      }
+    } finally {
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
+    }
+  }, [lang]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadDirectory(controller.signal);
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, []);
+  }, [loadDirectory]);
 
   const enabledSections = useMemo(() => {
     const list = settings?.homepage_sections ?? [];
@@ -255,12 +269,6 @@ export function HomePage() {
 
       {/* Dynamic Directory Sections */}
       <div className="space-y-10">
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 text-sm">
-            {error}
-          </div>
-        )}
-
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {Array.from({ length: 6 }).map((_, idx) => (
@@ -269,6 +277,35 @@ export function HomePage() {
                 className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse"
               />
             ))}
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="bg-red-50 border border-red-200 text-red-900 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
+            <div className="text-sm font-medium">{error}</div>
+            <button
+              type="button"
+              onClick={() => loadDirectory()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-white border border-red-300 text-red-800 rounded-lg hover:bg-red-100 self-start sm:self-auto shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry'}</span>
+            </button>
+          </div>
+        ) : websites.length === 0 ? (
+          <div className="bg-white/95 border border-slate-200 rounded-xl p-10 text-center">
+            <Globe className="w-10 h-10 text-slate-400 mx-auto mb-3" aria-hidden="true" />
+            <h2 className="font-display font-semibold text-lg text-slate-900">
+              {lang === 'bn'
+                ? 'ডিরেক্টরিতে এখনও কোনো ওয়েবসাইট নেই'
+                : 'No websites in the directory yet'}
+            </h2>
+            <p className="mt-1.5 text-sm text-slate-600 max-w-md mx-auto">
+              {lang === 'bn'
+                ? 'ডিরেক্টরি ডেটাবেস বর্তমানে খালি রয়েছে। অনুগ্রহ করে পরে আবার দেখুন।'
+                : 'The public website directory currently has no published entries.'}
+            </p>
           </div>
         ) : (
           enabledSections.map((section) => {

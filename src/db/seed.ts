@@ -50,7 +50,7 @@ export const DEFAULT_SITE_SETTINGS: Record<string, unknown> = {
   homepage_sections: DEFAULT_HOMEPAGE_SECTIONS,
 };
 
-const SEED_CATEGORIES = [
+export const SEED_CATEGORIES = [
   {
     slug: 'government',
     nameEn: 'Government',
@@ -170,7 +170,7 @@ const SEED_CATEGORIES = [
   },
 ];
 
-const SEED_SUBCATEGORIES: { categorySlug: string; slug: string; nameEn: string; nameBn: string; sortOrder: number }[] = [
+export const SEED_SUBCATEGORIES: { categorySlug: string; slug: string; nameEn: string; nameBn: string; sortOrder: number }[] = [
   { categorySlug: 'government', slug: 'national-portal', nameEn: 'National Portal & E-Services', nameBn: 'জাতীয় ও ই-সেবা পোর্টাল', sortOrder: 1 },
   { categorySlug: 'government', slug: 'ministries', nameEn: 'Ministries & Divisions', nameBn: 'মন্ত্রণালয় ও বিভাগ', sortOrder: 2 },
   { categorySlug: 'identity', slug: 'nid-voter', nameEn: 'NID & Voter Services', nameBn: 'এনআইডি ও ভোটার সেবা', sortOrder: 1 },
@@ -217,7 +217,7 @@ interface SeedWebsite {
   keywords: string;
 }
 
-const SEED_WEBSITES: SeedWebsite[] = [
+export const SEED_WEBSITES: SeedWebsite[] = [
   // Government
   {
     slug: 'bangladesh-national-portal',
@@ -1502,45 +1502,7 @@ const SEED_WEBSITES: SeedWebsite[] = [
   },
 ];
 
-async function runSeed(): Promise<void> {
-  const [{ value: existingCatCount }] = await db.select({ value: count() }).from(categories);
-  if (Number(existingCatCount) > 0) {
-    seedCompleted = true;
-    return;
-  }
-
-  await db
-    .insert(categories)
-    .values(SEED_CATEGORIES)
-    .onConflictDoNothing({ target: categories.slug });
-
-  const allCats = await db.select().from(categories);
-  const catBySlug = new Map(allCats.map((c) => [c.slug, c.id]));
-
-  const subValues = SEED_SUBCATEGORIES.flatMap((sub) => {
-    const categoryId = catBySlug.get(sub.categorySlug);
-    if (!categoryId) return [];
-    return [
-      {
-        categoryId,
-        slug: sub.slug,
-        nameEn: sub.nameEn,
-        nameBn: sub.nameBn,
-        sortOrder: sub.sortOrder,
-      },
-    ];
-  });
-  if (subValues.length > 0) {
-    await db
-      .insert(subcategories)
-      .values(subValues)
-      .onConflictDoNothing({ target: subcategories.slug });
-  }
-
-  const allSubs = await db.select().from(subcategories);
-  const subBySlug = new Map(allSubs.map((s) => [s.slug, s.id]));
-
-const SEED_LOGO_URLS: Record<string, string> = {
+export const SEED_LOGO_URLS: Record<string, string> = {
   'bangladesh-national-portal': '/assets/logos/bangladesh-national-portal.png',
   'mygov-bangladesh': '/assets/logos/mygov-bangladesh.png',
   'a2i-bangladesh': '/assets/logos/a2i-bangladesh.png',
@@ -1605,6 +1567,121 @@ const SEED_LOGO_URLS: Record<string, string> = {
   'rangpur-district-portal': '/assets/logos/govt-seal-bd.svg',
   'mymensingh-district-portal': '/assets/logos/govt-seal-bd.svg',
 };
+
+export function buildCanonicalDirectorySnapshot() {
+  const nowIso = new Date().toISOString();
+  const catList = SEED_CATEGORIES.map((c, idx) => ({
+    id: idx + 1,
+    slug: c.slug,
+    nameEn: c.nameEn,
+    nameBn: c.nameBn,
+    descriptionEn: c.descriptionEn,
+    descriptionBn: c.descriptionBn,
+    icon: c.icon,
+    sortOrder: c.sortOrder,
+    isActive: true,
+  }));
+  const catBySlug = new Map(catList.map((c) => [c.slug, c]));
+
+  const subList = SEED_SUBCATEGORIES.flatMap((s, idx) => {
+    const cat = catBySlug.get(s.categorySlug);
+    if (!cat) return [];
+    return [
+      {
+        id: idx + 1,
+        categoryId: cat.id,
+        slug: s.slug,
+        nameEn: s.nameEn,
+        nameBn: s.nameBn,
+        sortOrder: s.sortOrder,
+        isActive: true,
+      },
+    ];
+  });
+  const subBySlug = new Map(subList.map((s) => [s.slug, s]));
+
+  const siteList = SEED_WEBSITES.flatMap((site, idx) => {
+    const cat = catBySlug.get(site.categorySlug);
+    if (!cat) return [];
+    const sub = site.subcategorySlug ? subBySlug.get(site.subcategorySlug) ?? null : null;
+    return [
+      {
+        id: idx + 1,
+        slug: site.slug,
+        nameEn: site.nameEn,
+        nameBn: site.nameBn,
+        url: site.url,
+        domain: site.domain,
+        descriptionEn: site.descriptionEn,
+        descriptionBn: site.descriptionBn,
+        organizationEn: site.organizationEn,
+        organizationBn: site.organizationBn,
+        logoUrl: SEED_LOGO_URLS[site.slug] ?? '',
+        categoryId: cat.id,
+        subcategoryId: sub?.id ?? null,
+        sector: site.sector,
+        verificationStatus: site.verificationStatus,
+        httpsAvailable: site.httpsAvailable,
+        officialSourceRef: site.officialSourceRef,
+        lastVerifiedAt: site.verificationStatus === 'officially_verified' ? nowIso : null,
+        isActive: true,
+        isFeatured: Boolean(site.isFeatured),
+        division: site.division ?? '',
+        district: site.district ?? '',
+        upazila: '',
+        keywords: site.keywords,
+        visitCount: 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+    ];
+  });
+
+  return {
+    settings: DEFAULT_SITE_SETTINGS,
+    categories: catList,
+    subcategories: subList,
+    websites: siteList,
+  };
+}
+
+async function runSeed(): Promise<void> {
+  const [{ value: existingCatCount }] = await db.select({ value: count() }).from(categories);
+  if (Number(existingCatCount) > 0) {
+    seedCompleted = true;
+    return;
+  }
+
+  await db
+    .insert(categories)
+    .values(SEED_CATEGORIES)
+    .onConflictDoNothing({ target: categories.slug });
+
+  const allCats = await db.select().from(categories);
+  const catBySlug = new Map(allCats.map((c) => [c.slug, c.id]));
+
+  const subValues = SEED_SUBCATEGORIES.flatMap((sub) => {
+    const categoryId = catBySlug.get(sub.categorySlug);
+    if (!categoryId) return [];
+    return [
+      {
+        categoryId,
+        slug: sub.slug,
+        nameEn: sub.nameEn,
+        nameBn: sub.nameBn,
+        sortOrder: sub.sortOrder,
+      },
+    ];
+  });
+  if (subValues.length > 0) {
+    await db
+      .insert(subcategories)
+      .values(subValues)
+      .onConflictDoNothing({ target: subcategories.slug });
+  }
+
+  const allSubs = await db.select().from(subcategories);
+  const subBySlug = new Map(allSubs.map((s) => [s.slug, s.id]));
 
   const websiteValues = SEED_WEBSITES.flatMap((site) => {
     const categoryId = catBySlug.get(site.categorySlug);

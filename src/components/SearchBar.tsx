@@ -2,16 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Search, ShieldCheck, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { fetchWebsiteSuggestions, type WebsiteSuggestion } from '../lib/directoryClient';
 
-interface Suggestion {
-  id: number;
-  slug: string;
-  nameEn: string;
-  nameBn: string;
-  domain: string;
-  sector: string;
-  verificationStatus: string;
-}
+type Suggestion = WebsiteSuggestion;
 
 interface SearchBarProps {
   initialQuery?: string;
@@ -54,15 +47,15 @@ export function SearchBar({ initialQuery = '', onSearchSubmit, size = 'lg' }: Se
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/websites/suggest?q=${encodeURIComponent(trimmed)}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        setSuggestions(data.suggestions ?? []);
-        setOpen(true);
-      } catch {
-        // Ignore aborted requests
+        const items = await fetchWebsiteSuggestions(trimmed, controller.signal);
+        if (!controller.signal.aborted) {
+          setSuggestions(items);
+          setOpen(true);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name !== 'AbortError') {
+          console.error('Search suggestions failed:', err);
+        }
       }
     }, 180);
 

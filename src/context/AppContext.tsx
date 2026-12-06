@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { Lang, TRANSLATIONS } from '../i18n/translations';
+import { apiUrl, fetchBootstrapData } from '../lib/directoryClient';
 import type {
   Category,
   DirectoryStats,
@@ -35,6 +36,7 @@ interface AppContextValue {
   subcategories: Subcategory[];
   stats: DirectoryStats | null;
   bootLoading: boolean;
+  bootError: string;
   firebaseUser: User | null;
   profile: UserProfile | null;
   authLoading: boolean;
@@ -63,6 +65,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [stats, setStats] = useState<DirectoryStats | null>(null);
   const [bootLoading, setBootLoading] = useState(true);
+  const [bootError, setBootError] = useState('');
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -89,7 +92,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const token = await auth.currentUser.getIdToken();
-      const res = await fetch('/api/me', {
+      const res = await fetch(apiUrl('/api/me'), {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) {
@@ -149,9 +152,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const refreshBootstrap = useCallback(async () => {
     try {
-      const res = await fetch('/api/bootstrap');
-      if (!res.ok) throw new Error('Bootstrap error');
-      const data = await res.json();
+      setBootError('');
+      const data = await fetchBootstrapData();
       setSettings(data.settings);
       setCategories(data.categories ?? []);
       setSubcategories(data.subcategories ?? []);
@@ -165,7 +167,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLangState(data.settings.default_language);
       }
     } catch (err) {
-      console.error('Failed to load bootstrap:', err);
+      const msg = err instanceof Error ? err.message : 'Unable to load directory configuration.';
+      console.error('Failed to load directory bootstrap:', err);
+      setBootError(msg);
     } finally {
       setBootLoading(false);
     }
@@ -230,7 +234,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const recordVisit = useCallback(async (websiteId: number) => {
     try {
-      await fetch(`/api/websites/${websiteId}/visit`, { method: 'POST' });
+      await fetch(apiUrl(`/api/websites/${websiteId}/visit`), { method: 'POST' });
     } catch {
       // Non-blocking
     }
@@ -249,6 +253,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         subcategories,
         stats,
         bootLoading,
+        bootError,
         firebaseUser,
         profile,
         authLoading,

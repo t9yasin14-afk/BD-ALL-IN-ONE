@@ -26,6 +26,30 @@ async function startServer() {
     next();
   });
 
+  // Allow cross-origin read access strictly for public unauthenticated directory endpoints
+  app.use('/api', (req, res, next) => {
+    const isPublicReadRoute =
+      req.path === '/bootstrap' || req.path === '/websites' || req.path.startsWith('/websites/');
+    if (isPublicReadRoute && (req.method === 'GET' || req.method === 'OPTIONS')) {
+      const configuredOrigin = process.env.CORS_ORIGIN?.trim();
+      const requestOrigin = req.headers.origin;
+      if (configuredOrigin) {
+        if (requestOrigin && requestOrigin === configuredOrigin) {
+          res.setHeader('Access-Control-Allow-Origin', configuredOrigin);
+          res.setHeader('Vary', 'Origin');
+        }
+      } else {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+      }
+      res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      if (req.method === 'OPTIONS') {
+        return res.status(204).end();
+      }
+    }
+    next();
+  });
+
   // API & SEO routes
   app.use(directoryRouter);
   app.use(userRouter);

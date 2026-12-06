@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { fetchWebsitesList } from '../lib/directoryClient';
 import type { Website } from '../types/directory';
 import { WebsiteCard } from '../components/WebsiteCard';
 
@@ -12,17 +13,19 @@ export function BookmarksPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     (async () => {
       try {
         setLoading(true);
         setError('');
-        const res = await fetch('/api/websites?limit=120');
-        if (!res.ok) throw new Error('Failed to load');
-        const data = await res.json();
-        if (active) setAllWebsites(data.items ?? []);
-      } catch {
-        if (active) {
+        const data = await fetchWebsitesList({ limit: 120 }, controller.signal);
+        if (!controller.signal.aborted) {
+          setAllWebsites(data.items ?? []);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        console.error('Saved websites load failed:', err);
+        if (!controller.signal.aborted) {
           setError(
             lang === 'bn'
               ? 'সংরক্ষিত ওয়েবসাইট লোড করা যায়নি।'
@@ -30,11 +33,13 @@ export function BookmarksPage() {
           );
         }
       } finally {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     })();
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [lang]);
 

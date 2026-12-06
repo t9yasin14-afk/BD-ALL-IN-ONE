@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { RotateCcw, SearchX } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { fetchWebsitesList } from '../lib/directoryClient';
 import type { Website } from '../types/directory';
 import { SearchBar } from '../components/SearchBar';
 import { WebsiteCard } from '../components/WebsiteCard';
@@ -98,33 +99,40 @@ export function DirectoryPage({ mode }: DirectoryPageProps) {
     try {
       setLoading(true);
       setError('');
-      const params = new URLSearchParams();
-      if (query.trim()) {
-        params.set('q', query.trim());
+      const data = await fetchWebsitesList(
+        {
+          q: query.trim() || undefined,
+          category: categorySlug || undefined,
+          subcategory: subcategorySlug || undefined,
+          sector: sector || undefined,
+          verifiedOnly,
+          sort,
+          page,
+          limit: 18,
+        },
+        signal
+      );
+      if (!signal?.aborted) {
+        setItems(data.items ?? []);
+        setTotal(data.total ?? 0);
+        setTotalPages(data.totalPages ?? 0);
       }
-      if (categorySlug) params.set('category', categorySlug);
-      if (subcategorySlug) params.set('subcategory', subcategorySlug);
-      if (sector) params.set('sector', sector);
-      if (verifiedOnly) params.set('verifiedOnly', 'true');
-      params.set('sort', sort);
-      params.set('page', String(page));
-      params.set('limit', '18');
-
-      const res = await fetch(`/api/websites?${params.toString()}`, { signal });
-      if (!res.ok) throw new Error('Failed to load');
-      const data = await res.json();
-      setItems(data.items ?? []);
-      setTotal(data.total ?? 0);
-      setTotalPages(data.totalPages ?? 0);
     } catch (err) {
       if ((err as { name?: string })?.name === 'AbortError') return;
-      setError('Failed to load websites from database.');
+      console.error('Directory listing fetch failed:', err);
+      if (!signal?.aborted) {
+        setError(
+          lang === 'bn'
+            ? 'ডাটাবেস থেকে ওয়েবসাইট লোড করা যায়নি।'
+            : 'Unable to load websites from the directory.'
+        );
+      }
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
       }
     }
-  }, [categorySlug, page, query, sector, sort, subcategorySlug, verifiedOnly]);
+  }, [categorySlug, lang, page, query, sector, sort, subcategorySlug, verifiedOnly]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -309,17 +317,26 @@ export function DirectoryPage({ mode }: DirectoryPageProps) {
       </div>
 
       {/* Results */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 text-sm">
-          {error}
-        </div>
-      )}
-
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div key={idx} className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse" />
           ))}
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="bg-red-50 border border-red-200 text-red-900 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div className="text-sm font-medium">{error}</div>
+          <button
+            type="button"
+            onClick={() => fetchWebsites()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-white border border-red-300 text-red-800 rounded-lg hover:bg-red-100 self-start sm:self-auto shrink-0"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry'}</span>
+          </button>
         </div>
       ) : items.length === 0 ? (
         <div className="bg-white/95 border border-slate-200 rounded-xl p-12 text-center">

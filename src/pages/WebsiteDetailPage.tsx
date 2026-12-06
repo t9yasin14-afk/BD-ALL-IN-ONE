@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { DirectoryNotFoundError, fetchWebsiteDetail } from '../lib/directoryClient';
 import type { Website } from '../types/directory';
 import { getSafeHref, getVerificationBadgeInfo } from '../utils/directory';
 import { WebsiteCard } from '../components/WebsiteCard';
@@ -25,6 +26,7 @@ export function WebsiteDetailPage() {
   const [related, setRelated] = useState<Website[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -32,19 +34,24 @@ export function WebsiteDetailPage() {
       try {
         setLoading(true);
         setNotFound(false);
-        const res = await fetch(`/api/websites/${encodeURIComponent(slug || '')}`);
-        if (res.status === 404) {
-          if (active) setNotFound(true);
-          return;
-        }
-        if (!res.ok) throw new Error('Load error');
-        const data = await res.json();
+        setLoadError('');
+        const data = await fetchWebsiteDetail(slug || '');
         if (active) {
           setWebsite(data.website);
           setRelated(data.related ?? []);
         }
-      } catch {
-        if (active) setNotFound(true);
+      } catch (err) {
+        if (!active) return;
+        if (err instanceof DirectoryNotFoundError) {
+          setNotFound(true);
+        } else {
+          console.error('Website detail fetch failed:', err);
+          setLoadError(
+            lang === 'bn'
+              ? 'ওয়েবসাইটের তথ্য লোড করা যায়নি।'
+              : 'Unable to load website details at the moment.'
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -52,11 +59,25 @@ export function WebsiteDetailPage() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [lang, slug]);
 
   if (loading) {
     return (
       <div className="h-64 bg-white border border-slate-200 rounded-xl animate-pulse" />
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="bg-red-50 border border-red-200 text-red-900 rounded-xl p-8 text-center">
+        <p className="text-sm font-medium">{loadError}</p>
+        <Link
+          to="/websites"
+          className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#006A4E] rounded-lg"
+        >
+          {t.nav.directory}
+        </Link>
+      </div>
     );
   }
 

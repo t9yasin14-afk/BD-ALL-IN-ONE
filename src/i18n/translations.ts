@@ -65,7 +65,7 @@ export const TRANSLATIONS = {
       of: 'of',
       results: 'websites',
       noResultsTitle: 'No matching websites found',
-      noResultsDesc: 'Try different keywords, clear active filters, or browse categories from the sidebar.',
+      noResultsDesc: 'Try different keywords, clear active filters, or browse all categories.',
     },
     footer: {
       directoryLinks: 'Directory',
@@ -157,7 +157,7 @@ export const TRANSLATIONS = {
       of: 'এর মধ্যে',
       results: 'টি ওয়েবসাইট',
       noResultsTitle: 'কোনো ওয়েবসাইট পাওয়া যায়নি',
-      noResultsDesc: 'অনুসন্ধানের শব্দ পরিবর্তন করে দেখুন অথবা সাইডবার থেকে ক্যাটাগরি নির্বাচন করুন।',
+      noResultsDesc: 'অনুসন্ধানের শব্দ পরিবর্তন করে দেখুন অথবা সকল ক্যাটাগরি ঘুরে দেখুন।',
     },
     footer: {
       directoryLinks: 'ডিরেক্টরি',

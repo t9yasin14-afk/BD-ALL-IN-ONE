@@ -7,6 +7,7 @@ import {
   getTextLogoLabel,
   getVerificationBadgeInfo,
   isOfficialBangladeshDomain,
+  resolveSafeRedirectUrl,
   slugify,
   validateExternalUrl,
   validateLogoUrl,
@@ -78,4 +79,23 @@ test('getTextLogoLabel creates concise clean text fallback without symbols', () 
   assert.equal(getTextLogoLabel('Bangabandhu Sheikh Mujib Medical University (BSMMU)'), 'BSMMU');
   assert.equal(getTextLogoLabel('Rokomari.com'), 'Rokomari.com');
   assert.equal(getTextLogoLabel('Chaldal'), 'Chaldal');
+});
+
+test('resolveSafeRedirectUrl validates HTTP redirects against SSRF targets', () => {
+  const safeRelative = resolveSafeRedirectUrl('https://bangladesh.gov.bd/home', '/services');
+  assert.equal(safeRelative.valid, true);
+  assert.equal(safeRelative.normalizedUrl, 'https://bangladesh.gov.bd/services');
+
+  assert.equal(
+    resolveSafeRedirectUrl('https://example.com', 'http://169.254.169.254/latest/meta-data').valid,
+    false
+  );
+  assert.equal(
+    resolveSafeRedirectUrl('https://example.com', 'http://127.0.0.1:3000/api/admin').valid,
+    false
+  );
+  assert.equal(
+    resolveSafeRedirectUrl('https://example.com', 'file:///etc/passwd').valid,
+    false
+  );
 });

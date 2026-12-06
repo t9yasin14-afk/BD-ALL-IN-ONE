@@ -19,14 +19,21 @@ export function AdminSubmissionsPage() {
     setLoading(true);
     try {
       const token = await getToken();
-      if (!token) return;
+      if (!token) {
+        setFeedback('Authentication session expired. Please sign in again.');
+        return;
+      }
       const res = await fetch('/api/admin/submissions', {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         const data = await res.json();
         setItems(data.items ?? []);
+      } else {
+        setFeedback('Failed to load submissions.');
       }
+    } catch {
+      setFeedback('Network error loading submissions.');
     } finally {
       setLoading(false);
     }
@@ -42,30 +49,34 @@ export function AdminSubmissionsPage() {
     publishToDirectory: boolean
   ) => {
     setFeedback('');
-    const token = await getToken();
-    if (!token) return;
+    try {
+      const token = await getToken();
+      if (!token) return;
 
-    const res = await fetch(`/api/admin/submissions/${sub.id}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        status,
-        adminNotes: notesMap[sub.id] ?? sub.adminNotes ?? '',
-        publishToDirectory,
-        verificationStatus: verifyMap[sub.id] ?? 'user_submitted',
-      }),
-    });
+      const res = await fetch(`/api/admin/submissions/${sub.id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          status,
+          adminNotes: notesMap[sub.id] ?? sub.adminNotes ?? '',
+          publishToDirectory,
+          verificationStatus: verifyMap[sub.id] ?? 'user_submitted',
+        }),
+      });
 
-    if (res.ok) {
-      setFeedback(`Submission #${sub.id} marked as ${status}.`);
-      await loadSubmissions();
-      await refreshBootstrap();
-    } else {
-      const data = await res.json().catch(() => ({}));
-      setFeedback(data.error || `Failed to update submission #${sub.id}.`);
+      if (res.ok) {
+        setFeedback(`Submission #${sub.id} marked as ${status}.`);
+        await loadSubmissions();
+        await refreshBootstrap();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setFeedback(data.error || `Failed to update submission #${sub.id}.`);
+      }
+    } catch {
+      setFeedback(`Network error updating submission #${sub.id}.`);
     }
   };
 

@@ -16,7 +16,12 @@ import {
 } from '../db/schema.ts';
 import { ensureSeeded } from '../db/seed.ts';
 import { AuthRequest, requireAdmin } from '../middleware/auth.ts';
-import { slugify, validateExternalUrl, validateLogoUrl } from '../utils/directory.ts';
+import {
+  resolveSafeRedirectUrl,
+  slugify,
+  validateExternalUrl,
+  validateLogoUrl,
+} from '../utils/directory.ts';
 
 export const adminRouter = Router();
 
@@ -310,16 +315,31 @@ adminRouter.post('/api/admin/websites/:id/check-link', requireAdmin, async (req:
     let redirected = false;
     let finalUrl = safe.normalizedUrl;
 
+    let currentUrl = safe.normalizedUrl;
     try {
-      const response = await fetch(safe.normalizedUrl, {
-        method: 'HEAD',
-        redirect: 'follow',
-        signal: controller.signal,
-      });
-      statusCode = response.status;
-      reachable = response.ok || (response.status >= 300 && response.status < 405);
-      redirected = response.redirected;
-      finalUrl = response.url || safe.normalizedUrl;
+      for (let hop = 0; hop < 4; hop++) {
+        const response = await fetch(currentUrl, {
+          method: 'HEAD',
+          redirect: 'manual',
+          signal: controller.signal,
+        });
+        statusCode = response.status;
+        if (response.status >= 300 && response.status < 400) {
+          const location = response.headers.get('location');
+          const nextSafe = resolveSafeRedirectUrl(currentUrl, location);
+          if (!nextSafe.valid || !nextSafe.normalizedUrl) {
+            reachable = false;
+            break;
+          }
+          redirected = true;
+          currentUrl = nextSafe.normalizedUrl;
+          finalUrl = currentUrl;
+          continue;
+        }
+        reachable = response.ok || (response.status >= 400 && response.status < 405);
+        finalUrl = currentUrl;
+        break;
+      }
     } catch {
       reachable = false;
     } finally {
@@ -567,12 +587,20 @@ adminRouter.patch('/api/admin/users/:id', requireAdmin, async (req: AuthRequest,
   try {
     const id = Number.parseInt(req.params.id, 10);
     const parsed = userUpdateSchema.safeParse(req.body);
-    if (!Number.isFinite(id) || !parsed.success) {
+    if (!Number.isFinite(id) || id <= 0 || !parsed.success) {
       return res.status(400).json({ error: 'Invalid user update payload' });
+    }
+
+    const [targetUser] = await db.select().from(profiles).where(eq(profiles.id, id)).limit(1);
+    if (!targetUser) {
+      return res.status(404).json({ error: 'User not found' });
     }
 
     if (id === req.authUser!.id && parsed.data.isSuspended === true) {
       return res.status(400).json({ error: 'Cannot suspend your own active admin account' });
+    }
+    if (id === req.authUser!.id && parsed.data.role && parsed.data.role !== 'admin') {
+      return res.status(400).json({ error: 'Cannot remove admin role from your own account' });
     }
 
     if (parsed.data.isSuspended !== undefined) {
@@ -747,15 +775,36 @@ adminRouter.patch('/api/admin/settings', requireAdmin, async (req: AuthRequest, 
       return res.status(400).json({ error: 'No valid settings keys provided' });
     }
 
+    const STRING_SETTINGS_KEYS = new Set([
+      'site_name',
+      'site_name_bn',
+      'tagline_en',
+      'tagline_bn',
+      'contact_email',
+      'contact_phone',
+      'contact_address_en',
+      'contact_address_bn',
+    ]);
+
     for (const [key, value] of entries) {
       if (key === 'logo_url') {
         const logoCheck = validateLogoUrl(typeof value === 'string' ? value : '');
         if (!logoCheck.valid) {
           return res.status(400).json({ error: logoCheck.error || 'Invalid logo URL' });
         }
-      }
-      if (key === 'default_language' && value !== 'en' && value !== 'bn') {
+      } else if (key === 'default_language' && value !== 'en' && value !== 'bn') {
         return res.status(400).json({ error: 'Invalid default language' });
+      } else if (STRING_SETTINGS_KEYS.has(key) && (typeof value !== 'string' || value.length > 300)) {
+        return res.status(400).json({ error: `Invalid string value for ${key}` });
+      } else if (key === 'seo' && (typeof value !== 'object' || value === null || Array.isArray(value))) {
+        return res.status(400).json({ error: 'Invalid SEO settings payload' });
+      } else if (
+        key === 'social_links' &&
+        (typeof value !== 'object' || value === null || Array.isArray(value))
+      ) {
+        return res.status(400).json({ error: 'Invalid social links payload' });
+      } else if (key === 'homepage_sections' && !Array.isArray(value)) {
+        return res.status(400).json({ error: 'Invalid homepage sections payload' });
       }
     }
 

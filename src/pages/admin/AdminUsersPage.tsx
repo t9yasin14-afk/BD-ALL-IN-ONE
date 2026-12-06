@@ -22,14 +22,21 @@ export function AdminUsersPage() {
     setLoading(true);
     try {
       const token = await getToken();
-      if (!token) return;
+      if (!token) {
+        setNotice('Authentication session expired. Please sign in again.');
+        return;
+      }
       const res = await fetch('/api/admin/users', {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         const data = await res.json();
         setUsers(data.items ?? []);
+      } else {
+        setNotice('Failed to load users.');
       }
+    } catch {
+      setNotice('Network error loading users.');
     } finally {
       setLoading(false);
     }
@@ -41,23 +48,27 @@ export function AdminUsersPage() {
 
   const updateUser = async (id: number, payload: { isSuspended?: boolean; role?: string }) => {
     setNotice('');
-    const token = await getToken();
-    if (!token) return;
-    const res = await fetch(`/api/admin/users/${id}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setNotice(data.error || 'Failed to update user.');
-      return;
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const res = await fetch(`/api/admin/users/${id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(data.error || 'Failed to update user.');
+        return;
+      }
+      setNotice('User permissions updated.');
+      await loadUsers();
+    } catch {
+      setNotice('Network error updating user.');
     }
-    setNotice('User permissions updated.');
-    await loadUsers();
   };
 
   return (

@@ -9,16 +9,26 @@ export function BookmarksPage() {
   const { lang, t, bookmarkIds } = useApp();
   const [allWebsites, setAllWebsites] = useState<Website[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
         setLoading(true);
+        setError('');
         const res = await fetch('/api/websites?limit=120');
-        if (!res.ok) return;
+        if (!res.ok) throw new Error('Failed to load');
         const data = await res.json();
         if (active) setAllWebsites(data.items ?? []);
+      } catch {
+        if (active) {
+          setError(
+            lang === 'bn'
+              ? 'সংরক্ষিত ওয়েবসাইট লোড করা যায়নি।'
+              : 'Unable to load saved websites at the moment.'
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -26,7 +36,7 @@ export function BookmarksPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [lang]);
 
   const items = useMemo(
     () => allWebsites.filter((w) => bookmarkIds.has(w.id)),
@@ -51,6 +61,10 @@ export function BookmarksPage() {
           {Array.from({ length: 3 }).map((_, idx) => (
             <div key={idx} className="h-48 bg-white border border-slate-200 rounded-xl animate-pulse" />
           ))}
+        </div>
+      ) : error ? (
+        <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-5 text-sm">
+          {error}
         </div>
       ) : items.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-xl p-10 text-center">

@@ -20,18 +20,27 @@ export function AdminCategoriesPage() {
   const [notice, setNotice] = useState('');
 
   const loadData = useCallback(async () => {
-    const token = await getToken();
-    if (!token) return;
-    const res = await fetch('/api/admin/categories', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setCategories(data.categories ?? []);
-      setSubcategories(data.subcategories ?? []);
-      if (data.categories?.[0]) {
-        setSubForm((s) => (s.categoryId ? s : { ...s, categoryId: data.categories[0].id }));
+    try {
+      const token = await getToken();
+      if (!token) {
+        setNotice('Authentication session expired. Please sign in again.');
+        return;
       }
+      const res = await fetch('/api/admin/categories', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCategories(data.categories ?? []);
+        setSubcategories(data.subcategories ?? []);
+        if (data.categories?.[0]) {
+          setSubForm((s) => (s.categoryId ? s : { ...s, categoryId: data.categories[0].id }));
+        }
+      } else {
+        setNotice('Failed to load categories.');
+      }
+    } catch {
+      setNotice('Network error loading categories.');
     }
   }, [getToken]);
 

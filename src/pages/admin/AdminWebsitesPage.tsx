@@ -43,14 +43,21 @@ export function AdminWebsitesPage() {
     setLoading(true);
     try {
       const token = await getToken();
-      if (!token) return;
+      if (!token) {
+        setFeedback('Authentication session expired. Please sign in again.');
+        return;
+      }
       const res = await fetch('/api/admin/websites', {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         const data = await res.json();
         setItems(data.items ?? []);
+      } else {
+        setFeedback('Failed to load websites.');
       }
+    } catch {
+      setFeedback('Network error loading websites.');
     } finally {
       setLoading(false);
     }
@@ -95,52 +102,60 @@ export function AdminWebsitesPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback('');
-    const token = await getToken();
-    if (!token) return;
+    try {
+      const token = await getToken();
+      if (!token) return;
 
-    const res = await fetch(
-      editingId ? `/api/admin/websites/${editingId}` : '/api/admin/websites',
-      {
-        method: editingId ? 'PATCH' : 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ ...form, categoryId: Number(form.categoryId) }),
+      const res = await fetch(
+        editingId ? `/api/admin/websites/${editingId}` : '/api/admin/websites',
+        {
+          method: editingId ? 'PATCH' : 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ ...form, categoryId: Number(form.categoryId) }),
+        }
+      );
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback(data.error || 'Failed to save website.');
+        return;
       }
-    );
 
-    const data = await res.json();
-    if (!res.ok) {
-      setFeedback(data.error || 'Failed to save website.');
-      return;
+      setShowForm(false);
+      await loadWebsites();
+      await refreshBootstrap();
+      setFeedback(editingId ? 'Website updated.' : 'Website added.');
+    } catch {
+      setFeedback('Network error saving website.');
     }
-
-    setShowForm(false);
-    await loadWebsites();
-    await refreshBootstrap();
-    setFeedback(editingId ? 'Website updated.' : 'Website added.');
   };
 
   const quickPatch = async (id: number, patch: Record<string, unknown>) => {
     setFeedback('');
-    const token = await getToken();
-    if (!token) return;
-    const res = await fetch(`/api/admin/websites/${id}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(patch),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setFeedback(data.error || 'Failed to update website.');
-      return;
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const res = await fetch(`/api/admin/websites/${id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setFeedback(data.error || 'Failed to update website.');
+        return;
+      }
+      await loadWebsites();
+      await refreshBootstrap();
+    } catch {
+      setFeedback('Network error updating website.');
     }
-    await loadWebsites();
-    await refreshBootstrap();
   };
 
   const handleCheckLink = async (id: number) => {
@@ -153,7 +168,7 @@ export function AdminWebsitesPage() {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setFeedback(
           `Link check: ${data.reachable ? 'Reachable' : 'Unreachable'} (HTTP ${data.statusCode || 'N/A'}, HTTPS: ${data.httpsSupported ? 'Yes' : 'No'}, Redirected: ${data.redirected ? 'Yes' : 'No'})`
@@ -162,6 +177,8 @@ export function AdminWebsitesPage() {
       } else {
         setFeedback(data.error || 'Link check failed.');
       }
+    } catch {
+      setFeedback('Network error checking website link.');
     } finally {
       setCheckingId(null);
     }
@@ -169,19 +186,23 @@ export function AdminWebsitesPage() {
 
   const handleDelete = async (id: number, name: string) => {
     setFeedback('');
-    const token = await getToken();
-    if (!token) return;
-    const res = await fetch(`/api/admin/websites/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      setFeedback(`Deleted "${name}".`);
-      await loadWebsites();
-      await refreshBootstrap();
-    } else {
-      const data = await res.json().catch(() => ({}));
-      setFeedback(data.error || `Failed to delete "${name}".`);
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const res = await fetch(`/api/admin/websites/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setFeedback(`Deleted "${name}".`);
+        await loadWebsites();
+        await refreshBootstrap();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setFeedback(data.error || `Failed to delete "${name}".`);
+      }
+    } catch {
+      setFeedback(`Network error deleting "${name}".`);
     }
   };
 

@@ -76,6 +76,24 @@ export function validateExternalUrl(rawUrl: string): SafeUrlResult {
 }
 
 /**
+ * Resolves an HTTP Location redirect target relative to the current URL and validates it for SSRF safety.
+ */
+export function resolveSafeRedirectUrl(
+  currentUrl: string,
+  locationHeader: string | null
+): SafeUrlResult {
+  if (!locationHeader || !locationHeader.trim()) {
+    return { valid: false, error: 'Missing redirect target' };
+  }
+  try {
+    const resolved = new URL(locationHeader.trim(), currentUrl).toString();
+    return validateExternalUrl(resolved);
+  } catch {
+    return { valid: false, error: 'Invalid redirect URL' };
+  }
+}
+
+/**
  * Validates a logo path or URL: allows empty string, safe local /assets/... paths, or valid public http(s) URLs.
  */
 export function validateLogoUrl(rawUrl: string): { valid: boolean; value: string; error?: string } {

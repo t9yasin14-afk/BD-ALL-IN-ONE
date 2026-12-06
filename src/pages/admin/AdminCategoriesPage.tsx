@@ -171,6 +171,7 @@ export function AdminCategoriesPage() {
               <input
                 type="text"
                 required
+                aria-label="Category Name (English)"
                 placeholder="Name (English)"
                 value={catForm.nameEn}
                 onChange={(e) => setCatForm({ ...catForm, nameEn: e.target.value })}
@@ -179,6 +180,7 @@ export function AdminCategoriesPage() {
               <input
                 type="text"
                 required
+                aria-label="Category Name (Bangla)"
                 placeholder="Name (Bangla)"
                 value={catForm.nameBn}
                 onChange={(e) => setCatForm({ ...catForm, nameBn: e.target.value })}
@@ -186,6 +188,7 @@ export function AdminCategoriesPage() {
               />
               <input
                 type="text"
+                aria-label="Category Icon"
                 placeholder="Icon (e.g. Landmark, Globe)"
                 value={catForm.icon}
                 onChange={(e) => setCatForm({ ...catForm, icon: e.target.value })}
@@ -193,6 +196,7 @@ export function AdminCategoriesPage() {
               />
               <input
                 type="number"
+                aria-label="Category Sort Order"
                 placeholder="Sort Order"
                 value={catForm.sortOrder}
                 onChange={(e) => setCatForm({ ...catForm, sortOrder: Number(e.target.value) })}
@@ -216,6 +220,7 @@ export function AdminCategoriesPage() {
               {lang === 'bn' ? 'সাব-ক্যাটাগরি যোগ করুন' : 'Add Subcategory'}
             </h2>
             <select
+              aria-label="Parent Category"
               value={subForm.categoryId}
               onChange={(e) => setSubForm({ ...subForm, categoryId: Number(e.target.value) })}
               className="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg"
@@ -230,6 +235,7 @@ export function AdminCategoriesPage() {
               <input
                 type="text"
                 required
+                aria-label="Subcategory Name (English)"
                 placeholder="Subcategory (English)"
                 value={subForm.nameEn}
                 onChange={(e) => setSubForm({ ...subForm, nameEn: e.target.value })}
@@ -238,6 +244,7 @@ export function AdminCategoriesPage() {
               <input
                 type="text"
                 required
+                aria-label="Subcategory Name (Bangla)"
                 placeholder="Subcategory (Bangla)"
                 value={subForm.nameBn}
                 onChange={(e) => setSubForm({ ...subForm, nameBn: e.target.value })}

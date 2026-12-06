@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { and, asc, count, desc, eq, gte, sql } from 'drizzle-orm';
+import { asc, count, desc, eq, gte } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db/index.ts';
 import {

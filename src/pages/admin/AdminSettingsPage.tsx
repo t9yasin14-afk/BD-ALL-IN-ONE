@@ -115,8 +115,9 @@ export function AdminSettingsPage() {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Site Name</label>
+              <label htmlFor="settings-site-name" className="block text-xs font-medium text-slate-700 mb-1">Site Name</label>
               <input
+                id="settings-site-name"
                 type="text"
                 value={form.site_name}
                 onChange={(e) => setForm({ ...form, site_name: e.target.value })}
@@ -124,10 +125,11 @@ export function AdminSettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="settings-tagline-bn" className="block text-xs font-medium text-slate-700 mb-1">
                 Tagline (Bangla)
               </label>
               <input
+                id="settings-tagline-bn"
                 type="text"
                 value={form.tagline_bn}
                 onChange={(e) => setForm({ ...form, tagline_bn: e.target.value })}
@@ -135,10 +137,11 @@ export function AdminSettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="settings-tagline-en" className="block text-xs font-medium text-slate-700 mb-1">
                 Tagline (English)
               </label>
               <input
+                id="settings-tagline-en"
                 type="text"
                 value={form.tagline_en}
                 onChange={(e) => setForm({ ...form, tagline_en: e.target.value })}
@@ -146,10 +149,11 @@ export function AdminSettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="settings-default-lang" className="block text-xs font-medium text-slate-700 mb-1">
                 Default Language
               </label>
               <select
+                id="settings-default-lang"
                 value={form.default_language}
                 onChange={(e) =>
                   setForm({ ...form, default_language: e.target.value as 'en' | 'bn' })
@@ -161,11 +165,12 @@ export function AdminSettingsPage() {
               </select>
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="settings-logo-url" className="block text-xs font-medium text-slate-700 mb-1">
                 Logo Image Path
               </label>
               <div className="flex gap-2">
                 <input
+                  id="settings-logo-url"
                   type="text"
                   value={form.logo_url}
                   onChange={(e) => setForm({ ...form, logo_url: e.target.value })}
@@ -188,10 +193,11 @@ export function AdminSettingsPage() {
           <h2 className="font-display font-bold text-base text-slate-900">Contact & SEO</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="settings-contact-email" className="block text-xs font-medium text-slate-700 mb-1">
                 Contact Email
               </label>
               <input
+                id="settings-contact-email"
                 type="email"
                 value={form.contact_email}
                 onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
@@ -199,10 +205,11 @@ export function AdminSettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="settings-contact-address" className="block text-xs font-medium text-slate-700 mb-1">
                 Address (English)
               </label>
               <input
+                id="settings-contact-address"
                 type="text"
                 value={form.contact_address_en}
                 onChange={(e) => setForm({ ...form, contact_address_en: e.target.value })}
@@ -210,10 +217,11 @@ export function AdminSettingsPage() {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="settings-seo-title" className="block text-xs font-medium text-slate-700 mb-1">
                 SEO Meta Title
               </label>
               <input
+                id="settings-seo-title"
                 type="text"
                 value={form.seo?.metaTitle || ''}
                 onChange={(e) =>
@@ -223,10 +231,11 @@ export function AdminSettingsPage() {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="settings-seo-desc" className="block text-xs font-medium text-slate-700 mb-1">
                 SEO Meta Description
               </label>
               <textarea
+                id="settings-seo-desc"
                 rows={2}
                 value={form.seo?.metaDescription || ''}
                 onChange={(e) =>
@@ -259,9 +268,13 @@ export function AdminSettingsPage() {
                   <span className="text-xs text-slate-500">({sec.titleBn})</span>
                 </label>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-500">Order</span>
+                  <label htmlFor={`section-order-${sec.key}`} className="text-xs text-slate-500">
+                    Order
+                  </label>
                   <input
+                    id={`section-order-${sec.key}`}
                     type="number"
+                    aria-label={`Order for ${sec.titleEn}`}
                     value={sec.order}
                     onChange={(e) => updateSectionOrder(sec.key, Number(e.target.value))}
                     className="w-16 h-8 px-2 text-xs font-mono border border-slate-300 rounded"

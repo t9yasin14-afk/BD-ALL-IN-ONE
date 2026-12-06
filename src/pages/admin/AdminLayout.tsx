@@ -20,9 +20,20 @@ export function AdminLayout({
   title: string;
   children: React.ReactNode;
 }) {
-  const { lang, profile, authLoading, isAdmin, logout } = useApp();
+  const { lang, profile, authLoading, isAdmin, ensureAuthReady, logout } = useApp();
+  const [authReady, setAuthReady] = React.useState(false);
 
-  if (authLoading) {
+  React.useEffect(() => {
+    let active = true;
+    ensureAuthReady().finally(() => {
+      if (active) setAuthReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [ensureAuthReady]);
+
+  if (!authReady || authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-sm text-slate-600">
         {lang === 'bn' ? 'অ্যাডমিন প্যানেল লোড হচ্ছে...' : 'Loading Admin Panel...'}

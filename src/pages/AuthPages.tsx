@@ -13,10 +13,14 @@ function formatAuthError(err: unknown, lang: 'en' | 'bn'): string {
 }
 
 export function AdminLoginPage() {
-  const { lang, profile, isAdmin, signInWithGoogle, logout } = useApp();
+  const { lang, profile, isAdmin, ensureAuthReady, signInWithGoogle, logout } = useApp();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    ensureAuthReady();
+  }, [ensureAuthReady]);
 
   useEffect(() => {
     if (isAdmin) navigate('/admin', { replace: true });

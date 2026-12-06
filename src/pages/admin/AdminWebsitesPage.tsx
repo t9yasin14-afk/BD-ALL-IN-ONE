@@ -257,6 +257,7 @@ export function AdminWebsitesPage() {
               <input
                 type="text"
                 required
+                aria-label="Name (English)"
                 placeholder="Name (English)"
                 value={form.nameEn}
                 onChange={(e) => setForm({ ...form, nameEn: e.target.value })}
@@ -265,6 +266,7 @@ export function AdminWebsitesPage() {
               <input
                 type="text"
                 required
+                aria-label="Name (Bangla)"
                 placeholder="Name (Bangla)"
                 value={form.nameBn}
                 onChange={(e) => setForm({ ...form, nameBn: e.target.value })}
@@ -273,6 +275,7 @@ export function AdminWebsitesPage() {
               <input
                 type="url"
                 required
+                aria-label="Website URL"
                 placeholder="https://example.gov.bd"
                 value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })}
@@ -280,6 +283,7 @@ export function AdminWebsitesPage() {
               />
               <input
                 type="text"
+                aria-label="Logo URL"
                 placeholder="Logo URL (optional)"
                 value={form.logoUrl}
                 onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
@@ -288,6 +292,7 @@ export function AdminWebsitesPage() {
               <input
                 type="text"
                 required
+                aria-label="Organization (English)"
                 placeholder="Organization (English)"
                 value={form.organizationEn}
                 onChange={(e) => setForm({ ...form, organizationEn: e.target.value })}
@@ -296,12 +301,14 @@ export function AdminWebsitesPage() {
               <input
                 type="text"
                 required
+                aria-label="Organization (Bangla)"
                 placeholder="Organization (Bangla)"
                 value={form.organizationBn}
                 onChange={(e) => setForm({ ...form, organizationBn: e.target.value })}
                 className="h-10 px-3 text-sm border border-slate-300 rounded-lg"
               />
               <select
+                aria-label="Category"
                 value={form.categoryId}
                 onChange={(e) => setForm({ ...form, categoryId: Number(e.target.value) })}
                 className="h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg"
@@ -313,6 +320,7 @@ export function AdminWebsitesPage() {
                 ))}
               </select>
               <select
+                aria-label="Sector"
                 value={form.sector}
                 onChange={(e) => setForm({ ...form, sector: e.target.value as 'government' | 'private' })}
                 className="h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg"
@@ -321,6 +329,7 @@ export function AdminWebsitesPage() {
                 <option value="private">Private</option>
               </select>
               <select
+                aria-label="Verification Status"
                 value={form.verificationStatus}
                 onChange={(e) =>
                   setForm({
@@ -337,6 +346,7 @@ export function AdminWebsitesPage() {
               </select>
               <input
                 type="text"
+                aria-label="Official Source Reference"
                 placeholder="Official Source Reference (e.g. bangladesh.gov.bd)"
                 value={form.officialSourceRef}
                 onChange={(e) => setForm({ ...form, officialSourceRef: e.target.value })}
@@ -348,6 +358,7 @@ export function AdminWebsitesPage() {
               <textarea
                 required
                 rows={2}
+                aria-label="Description (English)"
                 placeholder="Description (English)"
                 value={form.descriptionEn}
                 onChange={(e) => setForm({ ...form, descriptionEn: e.target.value })}
@@ -356,6 +367,7 @@ export function AdminWebsitesPage() {
               <textarea
                 required
                 rows={2}
+                aria-label="Description (Bangla)"
                 placeholder="Description (Bangla)"
                 value={form.descriptionBn}
                 onChange={(e) => setForm({ ...form, descriptionBn: e.target.value })}

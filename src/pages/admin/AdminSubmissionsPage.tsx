@@ -144,10 +144,14 @@ export function AdminSubmissionsPage() {
 
                 <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label
+                      htmlFor={`sub-verify-${sub.id}`}
+                      className="block text-[11px] font-medium text-slate-600 mb-1"
+                    >
                       Verification Label on Publish
                     </label>
                     <select
+                      id={`sub-verify-${sub.id}`}
                       value={verifyMap[sub.id] ?? 'user_submitted'}
                       onChange={(e) =>
                         setVerifyMap((m) => ({
@@ -167,10 +171,14 @@ export function AdminSubmissionsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label
+                      htmlFor={`sub-notes-${sub.id}`}
+                      className="block text-[11px] font-medium text-slate-600 mb-1"
+                    >
                       Admin Notes
                     </label>
                     <input
+                      id={`sub-notes-${sub.id}`}
                       type="text"
                       value={notesMap[sub.id] ?? sub.adminNotes ?? ''}
                       onChange={(e) =>

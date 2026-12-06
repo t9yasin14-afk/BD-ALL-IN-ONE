@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext';
 import { OfficialLogo } from '../components/OfficialLogo';
 
 export function AboutPage() {
-  const { lang, settings } = useApp();
+  const { lang } = useApp();
   return (
     <div className="space-y-6">
       <div className="bg-white/95 border border-slate-200 rounded-2xl p-6 sm:p-8">

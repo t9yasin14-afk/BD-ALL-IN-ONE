@@ -52,11 +52,15 @@ export function DistrictsPage() {
       {/* Controls */}
       <div className="bg-white/95 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
         <div className="relative max-w-md">
+          <label htmlFor="district-search" className="sr-only">
+            {lang === 'bn' ? 'জেলা বা উপজেলার নাম খুঁজুন' : 'Search district or upazila name'}
+          </label>
           <Search
             className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
+            id="district-search"
             type="search"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}

@@ -1,11 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import {
-  User,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut as firebaseSignOut,
-} from 'firebase/auth';
-import { auth, googleAuthProvider } from '../lib/firebase';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
 import { Lang, TRANSLATIONS } from '../i18n/translations';
 import type {
   Category,
@@ -46,6 +40,7 @@ interface AppContextValue {
   authLoading: boolean;
   bookmarkIds: Set<number>;
   isAdmin: boolean;
+  ensureAuthReady: () => Promise<void>;
   getToken: () => Promise<string | null>;
   refreshBootstrap: () => Promise<void>;
   refreshMe: () => Promise<void>;
@@ -72,7 +67,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [bookmarkIds, setBookmarkIds] = useState<Set<number>>(() => loadSavedBookmarkIds());
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(() =>
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')
+  );
+
+  const authUnsubRef = useRef<(() => void) | null>(null);
+  const authInitPromiseRef = useRef<Promise<void> | null>(null);
 
   const setLang = useCallback((nextLang: Lang) => {
     setLangState(nextLang);
@@ -81,7 +81,68 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const refreshMe = useCallback(async () => {
+    const { auth } = await import('../lib/firebase');
+    if (!auth.currentUser) {
+      setProfile(null);
+      return;
+    }
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const res = await fetch('/api/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setProfile(null);
+        return;
+      }
+      const data = await res.json();
+      setProfile(data.profile ?? null);
+    } catch (err) {
+      console.error('Failed to sync profile:', err);
+    }
+  }, []);
+
+  const ensureAuthReady = useCallback(async () => {
+    if (authUnsubRef.current) {
+      return;
+    }
+    if (!authInitPromiseRef.current) {
+      setAuthLoading(true);
+      authInitPromiseRef.current = (async () => {
+        try {
+          const [{ onAuthStateChanged }, { auth }] = await Promise.all([
+            import('firebase/auth'),
+            import('../lib/firebase'),
+          ]);
+
+          await new Promise<void>((resolve) => {
+            let settled = false;
+            authUnsubRef.current = onAuthStateChanged(auth, async (user) => {
+              setFirebaseUser(user);
+              if (user) {
+                await refreshMe();
+              } else {
+                setProfile(null);
+              }
+              setAuthLoading(false);
+              if (!settled) {
+                settled = true;
+                resolve();
+              }
+            });
+          });
+        } catch (err) {
+          console.error('Failed to initialize auth:', err);
+          setAuthLoading(false);
+        }
+      })();
+    }
+    await authInitPromiseRef.current;
+  }, [refreshMe]);
+
   const getToken = useCallback(async () => {
+    const { auth } = await import('../lib/firebase');
     if (!auth.currentUser) return null;
     return await auth.currentUser.getIdToken();
   }, []);
@@ -110,51 +171,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const refreshMe = useCallback(async () => {
-    if (!auth.currentUser) {
-      setProfile(null);
-      return;
-    }
-    try {
-      const token = await auth.currentUser.getIdToken();
-      const res = await fetch('/api/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        setProfile(null);
-        return;
-      }
-      const data = await res.json();
-      setProfile(data.profile ?? null);
-    } catch (err) {
-      console.error('Failed to sync profile:', err);
-    }
-  }, []);
-
   useEffect(() => {
     refreshBootstrap();
   }, [refreshBootstrap]);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
-      if (user) {
-        await refreshMe();
-      } else {
-        setProfile(null);
-      }
-      setAuthLoading(false);
-    });
-    return () => unsub();
-  }, [refreshMe]);
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+      ensureAuthReady();
+    }
+    return () => {
+      authUnsubRef.current?.();
+      authUnsubRef.current = null;
+      authInitPromiseRef.current = null;
+    };
+  }, [ensureAuthReady]);
 
   const signInWithGoogle = useCallback(async () => {
+    await ensureAuthReady();
+    const [{ signInWithPopup }, { auth, googleAuthProvider }] = await Promise.all([
+      import('firebase/auth'),
+      import('../lib/firebase'),
+    ]);
     await signInWithPopup(auth, googleAuthProvider);
     await refreshMe();
-  }, [refreshMe]);
+  }, [ensureAuthReady, refreshMe]);
 
   const logout = useCallback(async () => {
-    await firebaseSignOut(auth);
+    const [{ signOut }, { auth }] = await Promise.all([
+      import('firebase/auth'),
+      import('../lib/firebase'),
+    ]);
+    await signOut(auth);
     setProfile(null);
   }, []);
 
@@ -207,6 +254,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         authLoading,
         bookmarkIds,
         isAdmin,
+        ensureAuthReady,
         getToken,
         refreshBootstrap,
         refreshMe,
